@@ -15,7 +15,7 @@ jobs:
   nhi-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9b6831 # v4.2.2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Run NHI-as-Code Action
         uses: theperipetycompany/nhi-as-code-action@v1.0.1
         with:
