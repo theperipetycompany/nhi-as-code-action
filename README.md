@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9b6831 # v4.2.2
       - name: Run NHI-as-Code Action
-        uses: theperipetycompany/nhi-as-code-action@v1.0.0
+        uses: theperipetycompany/nhi-as-code-action@v1.0.1
         with:
           fail-on: critical
           sarif-output: nhi-as-code.sarif.json
