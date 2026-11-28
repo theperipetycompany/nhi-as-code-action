@@ -1,0 +1,15 @@
+{
+  "name": "nhi-as-code-action",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Zero-dependency GitHub Action for Non-Human Identity (NHI) & CI workflow supply-chain scanning, SARIF 2.1.0 upload, and metadata-only digest reporting.",
+  "homepage": "https://nhiascode.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/theperipetycompany/nhi-as-code-action.git"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
