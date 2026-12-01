@@ -11,3 +11,4 @@ export * from './workflow-scanner.mjs';
 export * from './scoring.mjs';
 export * from './remediation.mjs';
 export * from './evidence.mjs';
+export * from './detonation.mjs';

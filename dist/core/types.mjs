@@ -16,6 +16,7 @@ export const SCHEMA_VERSIONS = {
   drataEvidence: 'nhi.drata-evidence.v1',
   policyConfig: 'nhi.policy.v1',
   auditEntry: 'nhi.audit.v1',
+  agenticCiAttestation: 'nhi.agentic-ci-attestation.v1',
 }         ;
 
                                                             
@@ -100,14 +101,16 @@ export const ALL_NHI_KINDS                     = [
                        
                            
                            
-                        
+                       
+                            
 
                              
               
                       
                     
                           
-                      
+                     
+                           
 
 /**
  * Strictly metadata-only Non-Human Identity record.
@@ -266,6 +269,19 @@ export const DEFAULT_POLICY_CONFIG               = {
                                                 
  
 
+                                       
+                                                                      
+                         
+                               
+                               
+                                
+                                
+                                                                                                
+                                                 
+                                     
+                                            
+ 
+
                                   
                                                                 
                             
@@ -279,6 +295,7 @@ export const DEFAULT_POLICY_CONFIG               = {
                                          
                                      
                                                             
+                                                       
                                    
                                      
                                     
@@ -348,7 +365,7 @@ export const DEFAULT_POLICY_CONFIG               = {
                                               
  
 
-                                                            
+                                                                        
 
                             
                           
@@ -379,6 +396,21 @@ export const PLAN_LIMITS                                        = {
     retentionDays: 30,
     maxRemediationPrsPerMonth: 0,
     signedEvidenceBundles: false,
+    vantaDrataExport: false,
+    offboardingPlaybooks: false,
+    customPolicies: false,
+    publicTrustBadge: true,
+  },
+  starter: {
+    tier: 'starter',
+    displayName: 'Starter',
+    priceMonthlyUsd: 49,
+    maxRepositories: 5,
+    maxIdentities: 75,
+    maxProviders: 4,
+    retentionDays: 60,
+    maxRemediationPrsPerMonth: 10,
+    signedEvidenceBundles: true,
     vantaDrataExport: false,
     offboardingPlaybooks: false,
     customPolicies: false,

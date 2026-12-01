@@ -24,16 +24,20 @@ import {
   assertNoPrototypePollution,
   assertZeroRawSecrets,
   buildSarifReport,
+  detonationFindingsToWorkflowFindings,
   evaluatePolicies,
+  isAgenticScannablePath,
   MAX_WORKFLOW_FILE_BYTES,
   redactObjectSecrets,
   redactSecrets,
+  runDeterministicDetonation,
   scanRepositoryFiles,
   SCHEMA_VERSIONS,
   validateOutboundUrl,
 } from './core/index.mjs';
              
                     
+                   
                 
                   
                                  
@@ -51,6 +55,8 @@ import {
                                      
                                
                               
+                                                                                                 
+                              
                                                                                                
                                             
                                            
@@ -59,6 +65,7 @@ import {
                                
                                      
                                                         
+                                               
                                 
                                                
                                                  
@@ -307,7 +314,7 @@ function readRegularFileBounded(
   }
 }
 
-function isTargetScannableFile(relPosixPath        )          {
+function isTargetScannableFile(relPosixPath        , includeAgentic = false)          {
   const lower = relPosixPath.toLowerCase();
   const baseName = lower.split('/').pop() ?? '';
   if (
@@ -318,6 +325,9 @@ function isTargetScannableFile(relPosixPath        )          {
   }
   if (lower.endsWith('.tf')) return true;
   if (baseName === 'dockerfile' || baseName.endsWith('.dockerfile') || baseName.startsWith('dockerfile.')) {
+    return true;
+  }
+  if (includeAgentic && isAgenticScannablePath(relPosixPath)) {
     return true;
   }
   return false;
@@ -339,6 +349,7 @@ function isTargetScannableFile(relPosixPath        )          {
 export function discoverScannableFiles(
   canonicalRoot        ,
   scanDirCanonical        ,
+  includeAgentic = false,
 )                  {
   const files                  = [];
   const skippedOversized           = [];
@@ -429,7 +440,7 @@ export function discoverScannableFiles(
           skippedOutsideRoot.push(relFromWorkspace || entry.name);
           continue;
         }
-        if (!isTargetScannableFile(relFromScan)) continue;
+        if (!isTargetScannableFile(relFromScan, includeAgentic)) continue;
 
         const readRes = readRegularFileBounded(targetReal, MAX_WORKFLOW_FILE_BYTES);
         if (!readRes.ok) {
@@ -684,18 +695,30 @@ export async function runAction(options               )                        {
   assertNoControlChars(rawOrgSlug, 'org-slug');
   const orgSlug = rawOrgSlug;
 
-  const discovery = discoverScannableFiles(workspaceRoot, scanTarget);
+  const detonateEnabled = options.detonate === true;
+  const discovery = discoverScannableFiles(workspaceRoot, scanTarget, detonateEnabled);
   const scanResult = scanRepositoryFiles(discovery.files);
+
+  let detonationReport                              ;
+  const combinedFindings                    = [...scanResult.findings];
+  if (detonateEnabled) {
+    detonationReport = runDeterministicDetonation(discovery.files, {
+      repoPath: repoPathInput,
+      sweeps: 1,
+      env: {},
+    });
+    combinedFindings.push(...detonationFindingsToWorkflowFindings(detonationReport));
+  }
 
   const report = evaluatePolicies({
     orgId: orgSlug,
     identities: [],
-    workflowFindings: scanResult.findings,
+    workflowFindings: combinedFindings,
     filesScanned: scanResult.filesScanned,
   });
 
   // Build SARIF 2.1.0 via shared core generator (enforces redactObjectSecrets + assertZeroRawSecrets)
-  const sarifLog = buildSarifLog(scanResult.findings, report);
+  const sarifLog = buildSarifLog(combinedFindings, report);
   writeContainedFileNoFollow(workspaceRoot, sarifAbsolutePath, `${JSON.stringify(sarifLog, null, 2)}\n`);
 
   let digestUploaded = false;
@@ -707,7 +730,7 @@ export async function runAction(options               )                        {
       repository: options.repository,
       commitSha: options.commitSha,
       report,
-      workflowFindings: scanResult.findings,
+      workflowFindings: combinedFindings,
       allowInsecureLocalhost: options.allowInsecureLocalhost ?? false,
     });
     digestUploaded = true;
@@ -724,6 +747,8 @@ export async function runAction(options               )                        {
     'zero-static-keys': String(report.zeroStaticKeys),
     'sarif-path': sarifRelPath,
     'digest-uploaded': String(digestUploaded),
+    'detonation-failed-probes': String(detonationReport?.summary.failedProbes ?? 0),
+    'detonation-oracles-triggered': (detonationReport?.summary.oraclesTriggered ?? []).join(','),
   };
 
   if (options.githubOutputPath && options.githubOutputPath.trim().length > 0) {
@@ -734,13 +759,15 @@ export async function runAction(options               )                        {
   log(
     `scan complete: files=${scanResult.filesScanned} findings=${report.findings.length} ` +
       `blastRadius=${report.blastRadiusScore}/100 posture=${report.postureScore}/100 grade=${report.grade.toUpperCase()} ` +
-      `sarif=${sarifRelPath}`,
+      `sarif=${sarifRelPath}` +
+      (detonationReport ? ` detonationFailed=${detonationReport.summary.failedProbes}/${detonationReport.summary.totalProbes}` : ''),
   );
 
   const shouldFail = shouldFailRun(report, failOnRaw);
   return {
     report,
-    workflowFindings: scanResult.findings,
+    workflowFindings: combinedFindings,
+    ...(detonationReport ? { detonationReport } : {}),
     filesScanned: scanResult.filesScanned,
     skippedOversized: [...discovery.skippedOversized, ...scanResult.skippedOversized],
     skippedOutsideRoot: discovery.skippedOutsideRoot,
@@ -790,6 +817,7 @@ if (isDirectExecution()) {
     githubOutputPath: process.env.GITHUB_OUTPUT || '',
     repository: process.env.GITHUB_REPOSITORY || '',
     commitSha: process.env.GITHUB_SHA || '',
+    detonate: readActionInput('detonate', 'false').trim().toLowerCase() === 'true',
   })
     .then((result) => {
       if (result.shouldFail) {
