@@ -1,5 +1,7 @@
 # NHI-as-Code GitHub Action
 
+> **Status: Free, Frozen Open-Source Artifact (MIT License).** Commercial SaaS billing has been retired; this zero-dependency GitHub Action and `@nhiascode/cli` remain freely available "AS IS" with no paid plans or commercial SLAs.
+
 Zero-dependency (`dependencies: {}`) native Node 24 GitHub Action for:
 
 1. **GhostAction & CI Supply-Chain Auditing:** Scans GitHub Actions workflows, Terraform OIDC policies (zero-wildcard `StringEquals` verification), and Dockerfiles for static credentials and mutable Action tags.
